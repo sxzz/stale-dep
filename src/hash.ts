@@ -2,8 +2,8 @@ import { Buffer } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import consola from 'consola'
-import { cacheDir, hashFile, rcFileMap } from './constant.ts'
-import { ensureDir, getLockfiles, tryRead } from './utils.ts'
+import { cacheDir, hashFile } from './constant.ts'
+import { ensureDir, getWatchedFiles, tryRead } from './utils.ts'
 import type { AgentName } from 'package-manager-detector'
 
 export async function calcHash(packageManager: AgentName): Promise<string> {
@@ -42,12 +42,8 @@ export async function calcHash(packageManager: AgentName): Promise<string> {
     consola.warn(error)
   }
 
-  for (const lockfileName of getLockfiles(packageManager)) {
-    hash.update(await readFile(lockfileName).catch(() => Buffer.alloc(0)))
-  }
-
-  for (const rcFile of rcFileMap[packageManager]) {
-    hash.update(await readFile(rcFile).catch(() => Buffer.alloc(0)))
+  for (const file of getWatchedFiles(packageManager)) {
+    hash.update(await readFile(file).catch(() => Buffer.alloc(0)))
   }
 
   return hash.digest('hex')
