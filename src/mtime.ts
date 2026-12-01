@@ -1,6 +1,6 @@
 import { lstat, writeFile } from 'node:fs/promises'
-import { cacheDir, mtimeFile, rcFileMap } from './constant.ts'
-import { ensureDir, getLockfiles, tryRead } from './utils.ts'
+import { cacheDir, mtimeFile } from './constant.ts'
+import { ensureDir, getWatchedFiles, tryRead } from './utils.ts'
 import type { AgentName } from 'package-manager-detector'
 
 export async function storeMtime(mtime: Record<string, number>): Promise<void> {
@@ -21,12 +21,8 @@ export async function calcMtime(
 
   mtime['package.json'] = await getFileMtime('package.json')
 
-  for (const lockfileName of getLockfiles(packageManager)) {
-    mtime[lockfileName] = await getFileMtime(lockfileName)
-  }
-
-  for (const rcFile of rcFileMap[packageManager]) {
-    mtime[rcFile] = await getFileMtime(rcFile)
+  for (const file of getWatchedFiles(packageManager)) {
+    mtime[file] = await getFileMtime(file)
   }
 
   return mtime
